@@ -2,6 +2,7 @@ import { MatchSummary } from "./match-summary.js";
 import type { Match } from "../models/match.js";
 import type { Statistics } from "../models/statistics.js";
 
+// Define a type that represents the relevant data needed for statistics calculation
 type StatisticsMatch = Pick<Match, "frames">;
 
 export function calculateStatistics(matches: StatisticsMatch[]): Statistics {
