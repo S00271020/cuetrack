@@ -6,7 +6,8 @@ info:
   description: |
     Records snooker opponents and completed matches.
     Matches reference existing opponents and contain individual frame points.
-    Authentication and practice tracking are planned for later versions.
+    Accounts support registration, JWT login, and a protected profile endpoint.
+    Practice tracking is planned for a later version.
     PUT replaces all editable fields; omitted notes are removed.
     Unknown request fields are rejected.
 
@@ -14,11 +15,122 @@ servers:
   - url: http://localhost:3000
 
 tags:
+  - name: Authentication
   - name: Health
   - name: Opponents
   - name: Matches
 
 paths:
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Create an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: Trimmed before validation
+                email:
+                  type: string
+                  format: email
+                  maxLength: 100
+                password:
+                  type: string
+                  format: password
+                  minLength: 6
+                  maxLength: 64
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicUser"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: An account with this email already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Log in and receive an access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 100
+                password:
+                  type: string
+                  format: password
+                  minLength: 1
+                  maxLength: 64
+      responses:
+        "200":
+          description: Login succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token:
+                    type: string
+                    description: Signed JWT access token
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Invalid email or password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get the signed-in account
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Public account details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicUser"
+        "401":
+          description: Token missing, invalid, or expired, or account no longer exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
   /api/health:
     get:
       tags: [Health]
@@ -226,6 +338,12 @@ paths:
           $ref: "#/components/responses/ServerError"
 
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   parameters:
     ResourceId:
       name: id
@@ -272,6 +390,18 @@ components:
             message: Internal server error
 
   schemas:
+    PublicUser:
+      type: object
+      required: [_id, name, email]
+      properties:
+        _id:
+          $ref: "#/components/schemas/ObjectId"
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+
     ObjectId:
       type: string
       pattern: "^[0-9a-fA-F]{24}$"

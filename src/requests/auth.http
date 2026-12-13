@@ -1,0 +1,33 @@
+@baseUrl = http://localhost:3000
+@demoEmail = replace-with-demo-email@example.test
+@demoPassword = replace-with-demo-password
+
+# Fill in the credentials for an existing demo account before sending requests.
+
+### Request the profile without a token (expect 401)
+GET {{baseUrl}}/api/auth/me
+
+### Log in and capture the token (expect 200)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{demoEmail}}",
+  "password": "{{demoPassword}}"
+}
+
+### Request the profile with a valid token (expect 200)
+# Run the named login request above first. REST Client reads its response.
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Register with the same demo email (expect 409)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Duplicate demo account",
+  "email": "{{demoEmail}}",
+  "password": "{{demoPassword}}"
+}

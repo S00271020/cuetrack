@@ -1,7 +1,7 @@
 import { argon2id, hash, verify } from "argon2";
 import jwt from "jsonwebtoken";
 import { mongo } from "mongoose";
-import { getJwtSecret } from "../config/jwt.js";
+import { getJwtExpiry, getJwtSecret } from "../config/jwt.js";
 import { User } from "../models/user.js";
 
 interface PublicUser {
@@ -29,11 +29,11 @@ export class AuthService {
     const user = await this.verifyCredentials(email, password);
     const secret = getJwtSecret();
 
-    // The subject identifies the account. The token expires after one hour.
+    // The subject identifies the account. The expiry comes from server configuration.
     return jwt.sign({ email: user.email }, secret, {
       algorithm: "HS256",
       subject: user._id,
-      expiresIn: "1h",
+      expiresIn: getJwtExpiry(),
     });
   }
 
