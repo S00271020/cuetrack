@@ -1,8 +1,10 @@
 import express from "express";
 import type { ErrorRequestHandler } from "express";
+import { authRouter } from "./routes/auth.js";
 import { opponentsRouter } from "./routes/opponent.js";
 import { matchesRouter } from "./routes/match.js";
 import { statisticsRouter } from "./routes/statistics.js";
+import { DuplicateEmailError, InvalidCredentialsError } from "./services/auth.js";
 import swaggerUi from "swagger-ui-express";
 import YAML from "yaml";
 import { readFileSync } from "node:fs";
@@ -25,6 +27,7 @@ app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 app.use("/api/opponents", opponentsRouter);
 app.use("/api/matches", matchesRouter);
 app.use("/api/statistics", statisticsRouter);
+app.use("/api/auth", authRouter);
 
 // Health check endpoint
 app.get("/api/health", (_req, res) => {
@@ -53,6 +56,16 @@ const errorHandler: ErrorRequestHandler = (
     error.type === "entity.parse.failed"
   ) {
     res.status(400).json({ message: "Invalid JSON body" });
+    return;
+  }
+
+  if (error instanceof DuplicateEmailError) {
+    res.status(409).json({ message: error.message });
+    return;
+  }
+
+  if (error instanceof InvalidCredentialsError) {
+    res.status(401).json({ message: error.message });
     return;
   }
 
